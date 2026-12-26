@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Kumbung Jamur Tiram Otomatis</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons via SVG / Inline Helpers -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        },
+                        sage: {
+                            50: '#f4f7f5',
+                            100: '#e3ebe5',
+                            200: '#c7d8cc',
+                            500: '#5f856b',
+                            700: '#3f5a47',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi Scrollbar yang Halus */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Kustomisasi Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            background: #e2e8f0;
+            height: 0.45rem;
+            border-radius: 9999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -5px;
+            background-color: #059669;
+            height: 1.1rem;
+            width: 1.1rem;
+            border-radius: 9999px;
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* Animasi Pulse untuk Status Online */
+        @keyframes soft-pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.15); }
+        }
+        .pulse-dot {
+            animation: soft-pulse 2s infinite ease-in-out;
+        }
+
+        /* Transisi Toggle Switch */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #059669;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #059669;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- 1. HEADER & NAVIGASI -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <!-- Logo & Nama Sistem -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 flex-shrink-0">
+                        <!-- Icon Jamur Tiram SVG -->
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2C7 2 3 5.5 3 10c0 1.5.5 2.5 1.5 3h15c1-.5 1.5-1.5 1.5-3 0-4.5-4-8-9-8Z"/>
+                            <path d="M10 13v7a2 2 0 0 0 4 0v-7"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Mini Kumbung Jamur Tiram Otomatis</h1>
+                        <div class="flex items-center gap-2 mt-0.5 text-xs text-slate-500">
+                            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium border border-emerald-200">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
+                                IoT Online • Simulasi
+                            </span>
+                            <span id="liveClock" class="font-mono text-slate-400">Memuat waktu...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mode Operasi Switcher -->
+                <div class="flex items-center justify-between sm:justify-end gap-3 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+                    <span class="text-xs font-medium text-slate-500 pl-2 hidden sm:inline">Mode Operasi:</span>
+                    <div class="flex items-center gap-1 w-full sm:w-auto">
+                        <button id="btnModeAuto" onclick="setOperationMode('auto')" class="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-emerald-600 text-white shadow-sm">
+                            Otomatis
+                        </button>
+                        <button id="btnModeManual" onclick="setOperationMode('manual')" class="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-white/60">
+                            Manual
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN DASHBOARD CONTENT -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+
+        <!-- Notification Banner (Pengganti alert) -->
+        <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-lg flex items-center gap-3 transition-all duration-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <p id="toastMessage" class="text-sm font-medium"></p>
+        </div>
+
+        <!-- 2. KARTU METRIK SENSOR REAL-TIME -->
+        <section>
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">Pemantauan Sensor Real-Time</h2>
+                <span class="text-xs text-slate-400 flex items-center gap-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 animate-spin text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                    Memperbarui setiap 3 detik
+                </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                
+                <!-- Kartu Suhu Udara -->
+                <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-start justify-between">
+                        <div class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
+                        </div>
+                        <span id="statusTemp" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Ideal</span>
+                    </div>
+                    <div class="mt-4">
+                        <p class="text-sm font-medium text-slate-500">Suhu Udara</p>
+                        <div class="flex items-baseline gap-1 mt-1">
+                            <span id="valTemp" class="text-3xl font-bold text-slate-900 tracking-tight">25.4</span>
+                            <span class="text-sm font-medium text-slate-400">°C</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2">Target optimal: 22°C – <span id="hintMaxTemp">28</span>°C</p>
+                    </div>
+                </div>
+
+                <!-- Kartu Kelembaban Udara -->
+                <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-start justify-between">
+                        <div class="w-10 h-10 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>
+                        </div>
+                        <span id="statusHum" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Ideal</span>
+                    </div>
+                    <div class="mt-4">
+                        <p class="text-sm font-medium text-slate-500">Kelembaban Udara</p>
+                        <div class="flex items-baseline gap-1 mt-1">
+                            <span id="valHum" class="text-3xl font-bold text-slate-900 tracking-tight">85.2</span>
+                            <span class="text-sm font-medium text-slate-400">% RH</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2">Target min: <span id="hintMinHum">80</span>% – 90%</p>
+                    </div>
+                </div>
+
+                <!-- Kartu Kadar CO2 -->
+                <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-start justify-between">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>
+                        </div>
+                        <span id="statusCo2" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Ideal</span>
+                    </div>
+                    <div class="mt-4">
+                        <p class="text-sm font-medium text-slate-500">Kadar CO2</p>
+                        <div class="flex items-baseline gap-1 mt-1">
+                            <span id="valCo2" class="text-3xl font-bold text-slate-900 tracking-tight">780</span>
+                            <span class="text-sm font-medium text-slate-400">ppm</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2">Batas maks: <span id="hintMaxCo2">1000</span> ppm</p>
+                    </div>
+                </div>
+
+                <!-- Kartu Intensitas Cahaya -->
+                <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="flex items-start justify-between">
+                        <div class="w-10 h-10 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                        </div>
+                        <span id="statusLight" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Ideal</span>
+                    </div>
+                    <div class="mt-4">
+                        <p class="text-sm font-medium text-slate-500">Intensitas Cahaya</p>
+                        <div class="flex items-baseline gap-1 mt-1">
+                            <span id="valLight" class="text-3xl font-bold text-slate-900 tracking-tight">240</span>
+                            <span class="text-sm font-medium text-slate-400">Lux</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2">Target tumbuh: 150 – 300 Lux</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- GRID TENGAH: GRAFIK + KONTROL AKTUATOR -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- 5. GRAFIK INTERAKTIF (2 Kolom) -->
+            <div class="lg:col-span-2 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Tren Suhu & Kelembaban (24 Jam)</h2>
+                        <p class="text-xs text-slate-500">Data historis kumbung yang diperbarui secara berkala</p>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs font-medium">
+                        <span class="flex items-center gap-1.5 text-slate-600">
+                            <span class="w-3 h-3 rounded-full bg-emerald-500"></span> Kelembaban (%)
+                        </span>
+                        <span class="flex items-center gap-1.5 text-slate-600">
+                            <span class="w-3 h-3 rounded-full bg-amber-500"></span> Suhu (°C)
+                        </span>
+                    </div>
+                </div>
+                <div class="relative flex-1 min-h-[260px] w-full">
+                    <canvas id="envChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 3. PANEL KONTROL AKTUATOR (1 Kolom) -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Kontrol Aktuator</h2>
+                        <p id="actuatorModeDesc" class="text-xs text-emerald-600 font-medium">Dikendalikan otomatis oleh sensor</p>
+                    </div>
+                    <span id="badgeModeLock" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-semibold">Auto</span>
+                </div>
+
+                <div class="space-y-3 flex-1 flex flex-col justify-center">
+                    <!-- Pompa Kabut (Misting) -->
+                    <div class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-200/80 transition-colors" id="cardMist">
+                        <div class="flex items-center gap-3">
+                            <div id="iconMist" class="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-400 flex items-center justify-center transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-semibold text-slate-900">Pompa Kabut</h3>
+                                <p id="stateTextMist" class="text-xs text-slate-500">Mati (Standby)</p>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggleMist" class="sr-only peer" onchange="manualToggle('mist')">
+                            <div class="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600 peer-disabled:opacity-60 peer-disabled:cursor-not-allowed"></div>
+                        </label>
+                    </div>
+
+                    <!-- Kipas Exhaust (Sirkulasi) -->
+                    <div class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-200/80 transition-colors" id="cardFan">
+                        <div class="flex items-center gap-3">
+                            <div id="iconFan" class="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-400 flex items-center justify-center transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 12c-3-3-7-3-7 0s3 4 7 0Z"/><path d="M12 12c3-3 3-7 0-7s-4 3 0 7Z"/><path d="M12 12c3 3 7 3 7 0s-3-4-7 0Z"/><path d="M12 12c-3 3-3 7 0 7s4-3 0-7Z"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-semibold text-slate-900">Kipas Exhaust</h3>
+                                <p id="stateTextFan" class="text-xs text-slate-500">Mati (Standby)</p>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggleFan" class="sr-only peer" onchange="manualToggle('fan')">
+                            <div class="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600 peer-disabled:opacity-60 peer-disabled:cursor-not-allowed"></div>
+                        </label>
+                    </div>
+
+                    <!-- Lampu LED (Grow Light) -->
+                    <div class="flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-200/80 transition-colors" id="cardLight">
+                        <div class="flex items-center gap-3">
+                            <div id="iconLight" class="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-400 flex items-center justify-center transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-semibold text-slate-900">Lampu LED</h3>
+                                <p id="stateTextLight" class="text-xs text-slate-500">Mati (Standby)</p>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggleLight" class="sr-only peer" onchange="manualToggle('light')">
+                            <div class="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600 peer-disabled:opacity-60 peer-disabled:cursor-not-allowed"></div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GRID BAWAH: THRESHOLD + FASE PERTUMBUHAN + LOG AKTIVITAS -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- 4. PENGATURAN AMBANG BATAS OTOMATIS -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+                <div class="mb-5">
+                    <h2 class="text-base font-bold text-slate-900">Ambang Batas Otomatis</h2>
+                    <p class="text-xs text-slate-500">Sesuaikan pemicu kerja pompa & kipas</p>
+                </div>
+
+                <div class="space-y-5">
+                    <!-- Min Kelembaban -->
+                    <div>
+                        <div class="flex justify-between text-sm mb-2">
+                            <label for="sliderMinHum" class="font-medium text-slate-700">Min. Kelembaban</label>
+                            <span class="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg text-xs"><span id="labelMinHum">80</span>% RH</span>
+                        </div>
+                        <input id="sliderMinHum" type="range" min="60" max="90" value="80" class="w-full" oninput="updateThresholds()">
+                        <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                            <span>60%</span>
+                            <span>Ideal: 80–90%</span>
+                            <span>90%</span>
+                        </div>
+                    </div>
+
+                    <!-- Max Suhu -->
+                    <div>
+                        <div class="flex justify-between text-sm mb-2">
+                            <label for="sliderMaxTemp" class="font-medium text-slate-700">Maks. Suhu Udara</label>
+                            <span class="font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg text-xs"><span id="labelMaxTemp">28</span> °C</span>
+                        </div>
+                        <input id="sliderMaxTemp" type="range" min="22" max="35" value="28" class="w-full" oninput="updateThresholds()">
+                        <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                            <span>22°C</span>
+                            <span>Ideal: &le;28°C</span>
+                            <span>35°C</span>
+                        </div>
+                    </div>
+
+                    <!-- Max CO2 -->
+                    <div>
+                        <div class="flex justify-between text-sm mb-2">
+                            <label for="sliderMaxCo2" class="font-medium text-slate-700">Maks. Kadar CO2</label>
+                            <span class="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-lg text-xs"><span id="labelMaxCo2">1000</span> ppm</span>
+                        </div>
+                        <input id="sliderMaxCo2" type="range" min="600" max="1500" step="50" value="1000" class="w-full" oninput="updateThresholds()">
+                        <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                            <span>600 ppm</span>
+                            <span>Ideal: &le;1000</span>
+                            <span>1500 ppm</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. PELACAK FASE PERTUMBUHAN JAMUR TIRAM -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Fase Pertumbuhan</h2>
+                            <p class="text-xs text-slate-500">Batch Baglog #A-04</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-sm">Hari ke-24</span>
+                    </div>
+
+                    <!-- Stepper / Progress Bar -->
+                    <div class="mt-6 mb-5">
+                        <div class="flex justify-between text-xs font-semibold mb-2">
+                            <span class="text-emerald-700">Inkubasi</span>
+                            <span class="text-emerald-700">Primordia</span>
+                            <span class="text-slate-400">Panen</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+                            <div class="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full transition-all duration-500" style="width: 68%"></div>
+                        </div>
+                        <div class="flex justify-between text-[11px] text-slate-400 mt-1.5">
+                            <span>Hari 1–18</span>
+                            <span>Hari 19–28</span>
+                            <span>Hari 29–35</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tips Perawatan -->
+                <div class="bg-sage-50 border border-sage-200 rounded-2xl p-4">
+                    <div class="flex items-start gap-2.5">
+                        <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-800">Tips Fase Primordia (Pinhead)</h4>
+                            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                                Jaga kelembaban stabil di kisaran <strong>85–90%</strong> dan pastikan sirkulasi udara lancar agar kadar CO2 tidak menumpuk. Hindari penyemprotan air terlalu deras langsung ke calon tunas.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. LOG AKTIVITAS SISTEM -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Log Aktivitas Sistem</h2>
+                        <p class="text-xs text-slate-500">Riwayat otomatis nyala/mati aktuator</p>
+                    </div>
+                    <button onclick="clearLogs()" class="text-xs font-medium text-slate-400 hover:text-rose-600 transition-colors">Hapus</button>
+                </div>
+
+                <div id="activityLogList" class="space-y-2.5 overflow-y-auto max-h-[240px] pr-1 flex-1">
+                    <!-- Log items akan ditambahkan secara dinamis oleh JS -->
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 w-full text-center text-xs text-slate-400 border-t border-slate-200/60 mt-4">
+        Mini Kumbung Jamur Tiram Otomatis &bull; Dashboard IoT Agritech (Mode Simulasi Data Real-Time)
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- State Aplikasi ---
+        const state = {
+            mode: 'auto', // 'auto' atau 'manual'
+            sensors: {
+                temp: 25.4,
+                hum: 85.2,
+                co2: 780,
+                light: 240
+            },
+            thresholds: {
+                minHum: 80,
+                maxTemp: 28,
+                maxCo2: 1000
+            },
+            actuators: {
+                mist: false,
+                fan: false,
+                light: false
+            }
+        };
+
+        let envChart = null;
+        let toastTimeout = null;
+
+        // --- Inisialisasi Jam Digital ---
+        function updateClock() {
+            const now = new Date();
+            const options = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
+            document.getElementById('liveClock').textContent = now.toLocaleTimeString('id-ID', options) + ' WIB';
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- Notifikasi Toast (Pengganti alert) ---
+        function showToast(msg) {
+            const banner = document.getElementById('toastBanner');
+            document.getElementById('toastMessage').textContent = msg;
+            banner.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 3000);
+        }
+
+        // --- Tambah Log Aktivitas ---
+        function addLog(device, action, reason) {
+            const list = document.getElementById('activityLogList');
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            const isOn = action === 'MENYALA';
+            const badgeClass = isOn 
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
+                : 'bg-slate-100 text-slate-600 border-slate-200';
+
+            const item = document.createElement('div');
+            item.className = 'flex items-start gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100 text-xs transition-all';
+            item.innerHTML = `
+                <span class="font-mono text-[10px] text-slate-400 mt-0.5 flex-shrink-0">${timeStr}</span>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-semibold text-slate-800">${device}</span>
+                        <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${badgeClass}">${action}</span>
+                    </div>
+                    <p class="text-slate-500 mt-0.5 truncate">${reason}</p>
+                </div>
+            `;
+            list.prepend(item);
+
+            // Batasi maksimal 25 log
+            while (list.children.length > 25) {
+                list.removeChild(list.lastChild);
+            }
+        }
+
+        function clearLogs() {
+            document.getElementById('activityLogList').innerHTML = '';
+            showToast('Riwayat log aktivitas telah dibersihkan.');
+        }
+
+        // --- Pengaturan Mode Operasi ---
+        function setOperationMode(mode) {
+            state.mode = mode;
+            const btnAuto = document.getElementById('btnModeAuto');
+            const btnManual = document.getElementById('btnModeManual');
+            const desc = document.getElementById('actuatorModeDesc');
+            const badge = document.getElementById('badgeModeLock');
+
+            const toggles = [
+                document.getElementById('toggleMist'),
+                document.getElementById('toggleFan'),
+                document.getElementById('toggleLight')
+            ];
+
+            if (mode === 'auto') {
+                btnAuto.className = 'flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-emerald-600 text-white shadow-sm';
+                btnManual.className = 'flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-white/60';
+                desc.textContent = 'Dikendalikan otomatis oleh sensor';
+                desc.className = 'text-xs text-emerald-600 font-medium';
+                badge.textContent = 'Auto';
+                toggles.forEach(t => t.disabled = true);
+                showToast('Mode Otomatis aktif. Aktuator mengikuti ambang batas.');
+                evaluateAutomation();
+            } else {
+                btnManual.className = 'flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-slate-800 text-white shadow-sm';
+                btnAuto.className = 'flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-white/60';
+                desc.textContent = 'Kontrol bebas oleh pengguna';
+                desc.className = 'text-xs text-amber-600 font-medium';
+                badge.textContent = 'Manual';
+                toggles.forEach(t => t.disabled = false);
+                showToast('Mode Manual aktif. Anda dapat menyalakan aktuator secara bebas.');
+            }
+        }
+
+        // --- Update Tampilan Aktuator ---
+        function setActuatorState(key, isOn, reason) {
+            if (state.actuators[key] === isOn) return;
+            state.actuators[key] = isOn;
+
+            const names = { mist: 'Pompa Kabut', fan: 'Kipas Exhaust', light: 'Lampu LED' };
+            const ids = {
+                mist: { toggle: 'toggleMist', text: 'stateTextMist', icon: 'iconMist', card: 'cardMist' },
+                fan: { toggle: 'toggleFan', text: 'stateTextFan', icon: 'iconFan', card: 'cardFan' },
+                light: { toggle: 'toggleLight', text: 'stateTextLight', icon: 'iconLight', card: 'cardLight' }
+            };
+
+            const el = ids[key];
+            document.getElementById(el.toggle).checked = isOn;
+            document.getElementById(el.text).textContent = isOn ? 'Aktif (Berjalan)' : 'Mati (Standby)';
+            
+            const iconBox = document.getElementById(el.icon);
+            const cardBox = document.getElementById(el.card);
+
+            if (isOn) {
+                iconBox.className = 'w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm transition-colors';
+                cardBox.className = 'flex items-center justify-between p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 transition-colors';
+            } else {
+                iconBox.className = 'w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-400 flex items-center justify-center transition-colors';
+                cardBox.className = 'flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-200/80 transition-colors';
+            }
+
+            addLog(names[key], isOn ? 'MENYALA' : 'MATI', reason);
+        }
+
+        function manualToggle(key) {
+            if (state.mode !== 'manual') return;
+            const ids = { mist: 'toggleMist', fan: 'toggleFan', light: 'toggleLight' };
+            const isChecked = document.getElementById(ids[key]).checked;
+            setActuatorState(key, isChecked, 'Diubah manual oleh pengguna');
+        }
+
+        // --- Update Ambang Batas (Threshold) ---
+        function updateThresholds() {
+            const minHum = parseInt(document.getElementById('sliderMinHum').value);
+            const maxTemp = parseInt(document.getElementById('sliderMaxTemp').value);
+            const maxCo2 = parseInt(document.getElementById('sliderMaxCo2').value);
+
+            state.thresholds = { minHum, maxTemp, maxCo2 };
+
+            document.getElementById('labelMinHum').textContent = minHum;
+            document.getElementById('labelMaxTemp').textContent = maxTemp;
+            document.getElementById('labelMaxCo2').textContent = maxCo2;
+
+            document.getElementById('hintMinHum').textContent = minHum;
+            document.getElementById('hintMaxTemp').textContent = maxTemp;
+            document.getElementById('hintMaxCo2').textContent = maxCo2;
+
+            if (state.mode === 'auto') {
+                evaluateAutomation();
+            }
+            updateSensorStatusBadges();
+        }
+
+        // --- Logika Otomatisasi ---
+        function evaluateAutomation() {
+            if (state.mode !== 'auto') return;
+
+            // Pompa Kabut: Nyala jika kelembaban di bawah batas minimum
+            if (state.sensors.hum < state.thresholds.minHum) {
+                setActuatorState('mist', true, `Kelembaban rendah (${state.sensors.hum.toFixed(1)}% < ${state.thresholds.minHum}%)`);
+            } else if (state.sensors.hum >= state.thresholds.minHum + 3) {
+                setActuatorState('mist', false, `Kelembaban optimal (${state.sensors.hum.toFixed(1)}%)`);
+            }
+
+            // Kipas Exhaust: Nyala jika suhu > maxTemp atau CO2 > maxCo2
+            if (state.sensors.temp > state.thresholds.maxTemp) {
+                setActuatorState('fan', true, `Suhu tinggi (${state.sensors.temp.toFixed(1)}°C > ${state.thresholds.maxTemp}°C)`);
+            } else if (state.sensors.co2 > state.thresholds.maxCo2) {
+                setActuatorState('fan', true, `CO2 tinggi (${Math.round(state.sensors.co2)} ppm > ${state.thresholds.maxCo2} ppm)`);
+            } else if (state.sensors.temp <= state.thresholds.maxTemp - 1 && state.sensors.co2 <= state.thresholds.maxCo2 - 80) {
+                setActuatorState('fan', false, 'Suhu & CO2 kembali ideal');
+            }
+
+            // Lampu LED: Nyala jika cahaya < 150 Lux
+            if (state.sensors.light < 150) {
+                setActuatorState('light', true, `Cahaya redup (${Math.round(state.sensors.light)} Lux)`);
+            } else if (state.sensors.light > 280) {
+                setActuatorState('light', false, 'Cahaya ruangan mencukupi');
+            }
+        }
+
+        // --- Update Badge Status Sensor ---
+        function setBadge(id, status, type) {
+            const el = document.getElementById(id);
+            el.textContent = status;
+            if (type === 'ideal') {
+                el.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+            } else if (type === 'high') {
+                el.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+            } else {
+                el.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+            }
+        }
+
+        function updateSensorStatusBadges() {
+            // Suhu
+            if (state.sensors.temp > state.thresholds.maxTemp) {
+                setBadge('statusTemp', 'Terlalu Tinggi', 'high');
+            } else if (state.sensors.temp < 22) {
+                setBadge('statusTemp', 'Terlalu Rendah', 'low');
+            } else {
+                setBadge('statusTemp', 'Ideal', 'ideal');
+            }
+
+            // Kelembaban
+            if (state.sensors.hum < state.thresholds.minHum) {
+                setBadge('statusHum', 'Terlalu Rendah', 'low');
+            } else if (state.sensors.hum > 92) {
+                setBadge('statusHum', 'Terlalu Tinggi', 'high');
+            } else {
+                setBadge('statusHum', 'Ideal', 'ideal');
+            }
+
+            // CO2
+            if (state.sensors.co2 > state.thresholds.maxCo2) {
+                setBadge('statusCo2', 'Terlalu Tinggi', 'high');
+            } else {
+                setBadge('statusCo2', 'Ideal', 'ideal');
+            }
+
+            // Cahaya
+            if (state.sensors.light < 150) {
+                setBadge('statusLight', 'Terlalu Rendah', 'low');
+            } else if (state.sensors.light > 300) {
+                setBadge('statusLight', 'Terlalu Tinggi', 'high');
+            } else {
+                setBadge('statusLight', 'Ideal', 'ideal');
+            }
+        }
+
+        // --- Simulasi Pergerakan Data Sensor Dinamis ---
+        function simulateSensors() {
+            // Fluktuasi realistis dipengaruhi status aktuator
+            let dTemp = (Math.random() - 0.45) * 0.6;
+            if (state.actuators.fan) dTemp -= 0.45;
+            if (state.actuators.mist) dTemp -= 0.25;
+            state.sensors.temp = Math.max(20.5, Math.min(31.5, state.sensors.temp + dTemp));
+
+            let dHum = (Math.random() - 0.55) * 1.4;
+            if (state.actuators.mist) dHum += 2.1;
+            if (state.actuators.fan) dHum -= 0.8;
+            state.sensors.hum = Math.max(68, Math.min(95, state.sensors.hum + dHum));
+
+            let dCo2 = (Math.random() - 0.42) * 35;
+            if (state.actuators.fan) dCo2 -= 55;
+            state.sensors.co2 = Math.max(450, Math.min(1300, state.sensors.co2 + dCo2));
+
+            let dLight = (Math.random() - 0.5) * 18;
+            if (state.actuators.light) dLight += 25;
+            state.sensors.light = Math.max(90, Math.min(340, state.sensors.light + dLight));
+
+            // Render nilai ke DOM
+            document.getElementById('valTemp').textContent = state.sensors.temp.toFixed(1);
+            document.getElementById('valHum').textContent = state.sensors.hum.toFixed(1);
+            document.getElementById('valCo2').textContent = Math.round(state.sensors.co2);
+            document.getElementById('valLight').textContent = Math.round(state.sensors.light);
+
+            updateSensorStatusBadges();
+            evaluateAutomation();
+
+            // Perbarui titik terakhir grafik secara berkala
+            if (envChart) {
+                const now = new Date();
+                const label = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                const labels = envChart.data.labels;
+                if (labels[labels.length - 1] !== label) {
+                    labels.push(label);
+                    envChart.data.datasets[0].data.push(parseFloat(state.sensors.hum.toFixed(1)));
+                    envChart.data.datasets[1].data.push(parseFloat(state.sensors.temp.toFixed(1)));
+                    if (labels.length > 12) {
+                        labels.shift();
+                        envChart.data.datasets[0].data.shift();
+                        envChart.data.datasets[1].data.shift();
+                    }
+                } else {
+                    envChart.data.datasets[0].data[labels.length - 1] = parseFloat(state.sensors.hum.toFixed(1));
+                    envChart.data.datasets[1].data[labels.length - 1] = parseFloat(state.sensors.temp.toFixed(1));
+                }
+                envChart.update('none');
+            }
+        }
+
+        // --- Inisialisasi Chart.js ---
+        function initChart() {
+            const ctx = document.getElementById('envChart').getContext('2d');
+            
+            const initialLabels = ['00:00', '02:00', '04:00', '06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00'];
+            const initialHum = [88, 89, 90, 87, 83, 80, 78, 79, 82, 84, 85, 85.2];
+            const initialTemp = [23.5, 23.1, 22.8, 23.9, 25.4, 26.8, 28.2, 27.9, 26.5, 25.8, 25.5, 25.4];
+
+            envChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: initialLabels,
+                    datasets: [
+                        {
+                            label: 'Kelembaban (% RH)',
+                            data: initialHum,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                            borderWidth: 2.5,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#10b981',
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Suhu (°C)',
+                            data: initialTemp,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.05)',
+                            borderWidth: 2.5,
+                            fill: false,
+                            tension: 0.4,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#f59e0b',
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            titleFont: { family: 'Inter', size: 12 },
+                            bodyFont: { family: 'Inter', size: 12 },
+                            padding: 10,
+                            cornerRadius: 12
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Inter', size: 11 }, color: '#64748b' }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            min: 60,
+                            max: 100,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { family: 'Inter', size: 11 },
+                                color: '#10b981',
+                                callback: (v) => v + '%'
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            min: 18,
+                            max: 35,
+                            grid: { drawOnChartArea: false },
+                            ticks: {
+                                font: { family: 'Inter', size: 11 },
+                                color: '#f59e0b',
+                                callback: (v) => v + '°C'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Bootstrap Saat Halaman Dimuat ---
+        window.onload = function () {
+            initChart();
+            setOperationMode('auto');
+            addLog('Sistem', 'MENYALA', 'Dashboard Mini Kumbung siap & terhubung (Simulasi)');
+            setInterval(simulateSensors, 3000);
+        };
+    </script>
+</body>
+</html>
